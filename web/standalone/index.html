@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <title>轻小说机翻机器人 - 离线版</title>
+    <meta name="description" content="轻小说机翻机器人离线工作区" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="white" />
+    <script>
+      (() => {
+        const setting = localStorage.getItem('setting');
+        if (!setting) return;
+        const json = JSON.parse(setting);
+        let theme = json.theme;
+        if (!theme) theme = 'system';
+        if (
+          theme === 'dark' ||
+          (theme === 'system' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.querySelector("meta[name='theme-color']").content =
+            'rgb(24, 24, 28)';
+          const style = document.createElement('style');
+          style.innerHTML = 'body { background-color: rgb(16, 16, 20); }';
+          document.head.appendChild(style);
+        }
+      })();
+    </script>
+    <script>
+      if (!('hasOwn' in Object)) {
+        Object.hasOwn = Object.call.bind(Object.hasOwnProperty);
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+    <noscript>本页面需要浏览器启用JavaScript</noscript>
+  </body>
+</html>

@@ -19,6 +19,7 @@
     "lint": "eslint src",
     "lint:dist": "eslint dist",
     "test": "vitest run",
+    "build:standalone": "cd standalone && npx vite build && node -e \"const fs=require('fs');['favicon.ico','icon.svg','robots.txt'].forEach(f=>fs.copyFileSync('../public/'+f,'dist/'+f))\"",
     "prepare": "cd .. && husky web/.husky || true"
   },
   "devDependencies": {
@@ -35,6 +36,7 @@
     "prettier": "3.3.2",
     "pretty-quick": "^4.2.2",
     "typescript-eslint": "^8.42.0",
+    "vite-plugin-singlefile": "^2.3.0",
     "vitest": "^3.2.4"
   },
   "dependencies": {
