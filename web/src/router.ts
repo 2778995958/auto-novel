@@ -206,6 +206,11 @@ const router = createRouter({
               meta: { title: '小说工具箱' },
               component: () => import('./pages/workspace/Toolbox.vue'),
             },
+            {
+              path: 'queue',
+              meta: { title: '队列翻译' },
+              component: () => import('./pages/workspace/QueueTranslation.vue'),
+            },
           ],
         },
 

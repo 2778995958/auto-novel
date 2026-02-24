@@ -50,6 +50,11 @@ export default defineConfig(({ mode }) => {
     server: {
       allowedHosts: true,
       proxy: {
+        '/api/translate-queue': {
+          target: 'http://localhost:8081',
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/api/, ''),
+        },
         '/api': {
           target: apiUrl,
           changeOrigin: true,

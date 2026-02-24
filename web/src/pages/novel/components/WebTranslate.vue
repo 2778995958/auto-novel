@@ -2,7 +2,7 @@
 import { useKeyModifier } from '@vueuse/core';
 import ky from 'ky';
 
-import { WebNovelApi } from '@/api';
+import { WebNovelApi, TranslateQueueApi, formatError } from '@/api';
 import { GenericNovelId } from '@/model/Common';
 import { TranslateTaskDescriptor } from '@/model/Translator';
 import {
@@ -152,6 +152,22 @@ const submitJob = (id: 'gpt' | 'sakura') => {
     message.success('排队成功');
   }
 };
+
+const enqueueToServer = async () => {
+  try {
+    const result = await TranslateQueueApi.enqueue({
+      type: 'web',
+      providerId,
+      novelId,
+      total,
+    });
+    message.info(
+      `已入队 ${result.enqueuedCount} 章，跳过 ${result.skippedCount} 章`,
+    );
+  } catch (e) {
+    message.error('入队失败:' + (await formatError(e)));
+  }
+};
 </script>
 
 <template>
@@ -198,6 +214,7 @@ const submitJob = (id: 'gpt' | 'sakura') => {
           :round="false"
           @action="submitJob('sakura')"
         />
+        <c-button label="排隊翻譯" :round="false" @action="enqueueToServer" />
       </n-button-group>
     </template>
 

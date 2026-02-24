@@ -115,6 +115,14 @@ fun User.requireNovelAccess() {
     }
 }
 
+fun User.requireSeniorAccess() {
+    if (!atLeast(UserRole.Member)) {
+        throwUnauthorized("当前账户没有权限执行此操作")
+    } else if (!createAtLeast(365)) {
+        throwUnauthorized("注册满一年才能使用此功能")
+    }
+}
+
 fun Route.authenticateDb(
     optional: Boolean = false,
     build: Route.() -> Unit,

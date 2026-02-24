@@ -3,6 +3,7 @@ import { useKeyModifier } from '@vueuse/core';
 
 import { TranslateTaskDescriptor } from '@/model/Translator';
 import type { WebNovelOutlineDto } from '@/model/WebNovel';
+import { TranslateQueueApi, formatError } from '@/api';
 import { FavoredRepo, useSettingStore, useWorkspaceStore } from '@/stores';
 
 const props = defineProps<{
@@ -130,6 +131,30 @@ const queueJobs = (type: 'gpt' | 'sakura') => {
   });
   const success = novels.length - failed;
   message.info(`${success}本小说已排队，${failed}本失败`);
+};
+
+const enqueueToServer = async () => {
+  const novels = props.selectedNovels;
+  if (novels.length === 0) {
+    message.info('没有选中小说');
+    return;
+  }
+  let enqueued = 0;
+  let failedCount = 0;
+  for (const { providerId, novelId, total } of novels) {
+    try {
+      const result = await TranslateQueueApi.enqueue({
+        type: 'web',
+        providerId,
+        novelId,
+        total,
+      });
+      enqueued += result.enqueuedCount;
+    } catch (e) {
+      failedCount += 1;
+    }
+  }
+  message.info(`已入队 ${enqueued} 章，${failedCount} 本失败`);
 };
 </script>
 
@@ -268,6 +293,7 @@ const queueJobs = (type: 'gpt' | 'sakura') => {
             :round="false"
             @action="queueJobs('sakura')"
           />
+          <c-button label="排隊翻譯" :round="false" @action="enqueueToServer" />
         </n-button-group>
       </n-flex>
     </n-list-item>

@@ -103,6 +103,8 @@ object MongoCollectionNames {
     const val WENKU_NOVEL = "wenku-metadata"
     const val WENKU_FAVORITE = "wenku-favorite"
 
+    const val TRANSLATE_QUEUE = "translate-queue"
+
     // will deprecate
     const val WEB_CHAPTER = "episode"
     const val TOC_MERGE_HISTORY = "toc-merge-history"

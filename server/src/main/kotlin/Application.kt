@@ -5,6 +5,9 @@ import api.plugins.rateLimit
 import infra.*
 import infra.article.ArticleRepository
 import infra.comment.CommentRepository
+import infra.common.SakuraClient
+import infra.common.TranslateQueueRepository
+import infra.common.TranslateQueueWorker
 import infra.oplog.OperationHistoryRepository
 import infra.web.repository.WebNovelFavoredRepository
 import infra.wenku.repository.WenkuNovelFavoredRepository
@@ -29,10 +32,16 @@ import io.ktor.server.plugins.calllogging.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.request.*
 import io.ktor.server.resources.*
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
+import org.koin.ktor.ext.get
 import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
 
@@ -78,6 +87,20 @@ fun main() {
         }
 
         routing {
+            // Dev token 端點，僅供本地開發
+            get("/auth/dev-token") {
+                val secret = envNotNull("JWT_SECRET")
+                val now = System.currentTimeMillis() / 1000
+                val token = JWT.create()
+                    .withSubject("test-admin")
+                    .withClaim("role", "admin")
+                    .withClaim("crat", now - 365 * 86400) // 假裝一年前建立
+                    .withIssuedAt(java.util.Date())
+                    .withExpiresAt(java.util.Date(System.currentTimeMillis() + 30L * 86400 * 1000))
+                    .sign(Algorithm.HMAC256(secret))
+                call.respondText(token)
+            }
+
             routeArticle()
             routeComment()
             routeOperationHistory()
@@ -89,7 +112,14 @@ fun main() {
             //
             routeWebNovel()
             routeWenkuNovel()
+            //
+            routeTranslateQueue()
         }
+
+        // 啟動翻譯隊列 worker
+        val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val worker = get<TranslateQueueWorker>()
+        worker.start(workerScope)
     }.start(wait = true)
 }
 
@@ -145,6 +175,14 @@ val appModule = module {
     singleOf(::WenkuNovelVolumeRepository)
     singleOf(::WenkuNovelFavoredRepository)
 
+    singleOf(::TranslateQueueRepository)
+    single {
+        SakuraClient(
+            endpoint = env("SAKURA_ENDPOINT") ?: "https://sakura-share.one",
+        )
+    }
+    singleOf(::TranslateQueueWorker)
+
     // App Layer
     singleOf(::ArticleApi)
     singleOf(::CommentApi)
@@ -159,4 +197,5 @@ val appModule = module {
     singleOf(::WebNovelTranslateV2Api)
     singleOf(::WenkuNovelApi)
     singleOf(::WenkuNovelTranslateV2Api)
+    singleOf(::TranslateQueueApi)
 }

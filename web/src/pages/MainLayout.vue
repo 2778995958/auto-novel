@@ -143,6 +143,10 @@ const menuOptions = computed<MenuOption[]>(() => {
           label: renderLabel('交互翻译', '/workspace/interactive'),
           key: '/workspace/interactive',
         },
+        {
+          label: renderLabel('队列翻译', '/workspace/queue'),
+          key: '/workspace/queue',
+        },
       ],
     },
     {

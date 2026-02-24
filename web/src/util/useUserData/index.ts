@@ -41,18 +41,31 @@ function parseJwt(token: string): UserProfile {
 
 function useUserDataWithoutAuth(app: string) {
   const userData = ref<UserData>({
-    profile: {
-      token: '',
-      username: '本地管理员',
-      role: 'admin',
-      issuedAt: 0,
-      createdAt: 0,
-      expiredAt: 0,
-    },
+    profile: undefined,
     adminMode: false,
   });
+
+  // 從本地伺服器取 dev token
+  fetch('/api/auth/dev-token')
+    .then((res) => res.text())
+    .then((token) => {
+      userData.value.profile = parseJwt(token);
+    })
+    .catch((e) => {
+      console.warn('取得 dev token 失敗，使用無認證模式:', e);
+      userData.value.profile = {
+        token: '',
+        username: '本地管理员',
+        role: 'admin',
+        issuedAt: 0,
+        createdAt: 0,
+        expiredAt: 0,
+      };
+    });
+
   async function refresh() {}
   async function logout() {
+    userData.value.profile = undefined;
     return '';
   }
 

@@ -2,7 +2,7 @@
 import { FileDownloadOutlined } from '@vicons/material';
 import { useKeyModifier } from '@vueuse/core';
 
-import { WenkuNovelApi } from '@/api';
+import { WenkuNovelApi, TranslateQueueApi, formatError } from '@/api';
 import type { TranslateTaskParams } from '@/model/Translator';
 import { TranslateTaskDescriptor } from '@/model/Translator';
 import type { VolumeJpDto } from '@/model/WenkuNovel';
@@ -71,6 +71,22 @@ const submitJob = (id: 'gpt' | 'sakura') => {
     message.error('排队失败：翻译任务已经存在');
   }
 };
+
+const enqueueToServer = async () => {
+  try {
+    const result = await TranslateQueueApi.enqueue({
+      type: 'wenku',
+      novelId,
+      volumeId: volume.volumeId,
+      total: volume.total,
+    });
+    message.info(
+      `已入队 ${result.enqueuedCount} 章，跳过 ${result.skippedCount} 章`,
+    );
+  } catch (e) {
+    message.error('入队失败:' + (await formatError(e)));
+  }
+};
 </script>
 
 <template>
@@ -112,6 +128,12 @@ const submitJob = (id: 'gpt' | 'sakura') => {
           size="tiny"
           secondary
           @action="submitJob('sakura')"
+        />
+        <c-button
+          label="排隊翻譯"
+          size="tiny"
+          secondary
+          @action="enqueueToServer"
         />
         <c-button-confirm
           v-if="whoami.asAdmin"

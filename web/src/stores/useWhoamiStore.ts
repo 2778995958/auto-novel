@@ -30,6 +30,7 @@ export const useWhoamiStore = defineStore(LSKey.Auth, () => {
     const hasNsfwAccess = atLeastMember && createAtLeast(30);
     const hasForumAccess = atLeastMember;
     const hasNovelAccess = atLeastMember && createAtLeast(30);
+    const isSenior = atLeastMember && createAtLeast(365);
 
     return {
       user: {
@@ -43,6 +44,7 @@ export const useWhoamiStore = defineStore(LSKey.Auth, () => {
       hasNsfwAccess,
       hasForumAccess,
       hasNovelAccess,
+      isSenior,
       isMe: (username: string) => profile?.username === username,
     };
   });
