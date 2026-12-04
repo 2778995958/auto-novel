@@ -19,7 +19,7 @@
     "lint": "eslint src",
     "lint:dist": "eslint dist",
     "test": "vitest run",
-    "build:standalone": "cd standalone && npx vite build && node -e \"const fs=require('fs');['favicon.ico','icon.svg','robots.txt'].forEach(f=>fs.copyFileSync('../public/'+f,'dist/'+f))\"",
+    "build:standalone": "cd standalone && npx vite build",
     "prepare": "cd .. && husky web/.husky || true"
   },
   "devDependencies": {
