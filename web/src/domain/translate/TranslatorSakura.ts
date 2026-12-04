@@ -16,7 +16,7 @@ export class SakuraTranslator implements SegmentTranslator {
   segmentor = createLengthSegmentor(500);
   segLength = 500;
   prevSegLength = 500;
-  prevSegLines = 20;
+  prevSegLines = 5;
 
   constructor(
     log: Logger,

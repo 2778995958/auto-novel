@@ -23,7 +23,7 @@ const initFormValue = () => {
       endpoint: '',
       segLength: 500,
       prevSegLength: 500,
-      prevSegLines: 20,
+      prevSegLines: 5,
       concurrency: 1,
       retryCount: 3,
     };
