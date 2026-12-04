@@ -30,6 +30,7 @@ const initFormValue = () => {
   } else {
     return {
       ...worker,
+      prevSegLines: worker.prevSegLines ?? 5,
       concurrency: worker.concurrency ?? 1,
       retryCount: worker.retryCount ?? 3,
     };
