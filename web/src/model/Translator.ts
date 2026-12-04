@@ -17,6 +17,8 @@ export interface SakuraWorker {
   endpoint: string;
   segLength?: number;
   prevSegLength?: number;
+  /** v2.0 前文句數（每句 = 一行原文 + 對應譯文） */
+  prevSegLines?: number;
   concurrency?: number;
   retryCount?: number;
 }

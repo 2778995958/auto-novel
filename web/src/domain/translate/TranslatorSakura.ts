@@ -16,10 +16,16 @@ export class SakuraTranslator implements SegmentTranslator {
   segmentor = createLengthSegmentor(500);
   segLength = 500;
   prevSegLength = 500;
+  prevSegLines = 20;
 
   constructor(
     log: Logger,
-    { endpoint, segLength, prevSegLength }: SakuraTranslator.Config,
+    {
+      endpoint,
+      segLength,
+      prevSegLength,
+      prevSegLines,
+    }: SakuraTranslator.Config,
   ) {
     this.log = log;
     this.api = createOpenAiApi(endpoint, 'no-key');
@@ -29,6 +35,9 @@ export class SakuraTranslator implements SegmentTranslator {
     }
     if (prevSegLength !== undefined) {
       this.prevSegLength = prevSegLength;
+    }
+    if (prevSegLines !== undefined) {
+      this.prevSegLines = prevSegLines;
     }
   }
 
@@ -84,12 +93,25 @@ export class SakuraTranslator implements SegmentTranslator {
     { glossary, prevSegs, prevSegsJp, signal }: SegmentContext,
   ): Promise<string[]> {
     const concatedSeg = seg.join('\n');
+    const isV2 = this.version === '2.0';
     const prevSegCount = -Math.ceil(this.prevSegLength / this.segLength);
 
-    const concatedPrevSeg =
-      prevSegCount === 0 ? '' : prevSegs.slice(prevSegCount).flat().join('\n');
-    const concatedPrevSegJp =
-      prevSegCount === 0
+    // v2.0 以「句數」計前文：每句 = 一行原文 + 對應譯文
+    const joinTailLines = (lines: string[]) => {
+      const n = Math.max(0, this.prevSegLines);
+      return n === 0 ? '' : lines.slice(-n).join('\n');
+    };
+    const flatPrevSeg = prevSegs.flat();
+    const flatPrevSegJp = prevSegsJp.flat();
+
+    const concatedPrevSeg = isV2
+      ? joinTailLines(flatPrevSeg)
+      : prevSegCount === 0
+        ? ''
+        : prevSegs.slice(prevSegCount).flat().join('\n');
+    const concatedPrevSegJp = isV2
+      ? joinTailLines(flatPrevSegJp)
+      : prevSegCount === 0
         ? ''
         : prevSegsJp.slice(prevSegCount).flat().join('\n');
 
@@ -132,11 +154,17 @@ export class SakuraTranslator implements SegmentTranslator {
       const resultPerLine = [];
       const resultPerLineJp = [];
       for (const line of seg) {
+        const prevLineZh = isV2
+          ? joinTailLines([...flatPrevSeg, ...resultPerLine])
+          : [concatedPrevSeg, ...resultPerLine].join('\n');
+        const prevLineJp = isV2
+          ? joinTailLines([...flatPrevSegJp, ...resultPerLineJp])
+          : [concatedPrevSegJp, ...resultPerLineJp].join('\n');
         const { text, hasDegradation } = await this.createChatCompletions(
           line,
           glossary,
-          [concatedPrevSeg, ...resultPerLine].join('\n'),
-          [concatedPrevSegJp, ...resultPerLineJp].join('\n'),
+          prevLineZh,
+          prevLineJp,
           signal,
           true,
         );
@@ -305,6 +333,8 @@ export namespace SakuraTranslator {
     endpoint: string;
     segLength?: number;
     prevSegLength?: number;
+    /** v2.0 前文句數（每句 = 一行原文 + 對應譯文） */
+    prevSegLines?: number;
   }
   export const create = (log: Logger, config: Config) =>
     new SakuraTranslator(log, config).init();

@@ -76,6 +76,7 @@ const translate = async () => {
       endpoint: worker.endpoint,
       segLength: worker.segLength,
       prevSegLength: worker.prevSegLength,
+      prevSegLines: worker.prevSegLines,
     };
   } else {
     config = {

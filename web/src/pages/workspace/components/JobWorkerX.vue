@@ -77,6 +77,7 @@ const translatorConfig = computed(() => {
     endpoint: worker.endpoint,
     segLength: worker.segLength,
     prevSegLength: worker.prevSegLength,
+    prevSegLines: worker.prevSegLines,
   };
 });
 

@@ -23,6 +23,7 @@ const initFormValue = () => {
       endpoint: '',
       segLength: 500,
       prevSegLength: 500,
+      prevSegLines: 20,
       concurrency: 1,
       retryCount: 3,
     };
@@ -162,6 +163,14 @@ const verb = computed(() => (props.worker === undefined ? '添加' : '更新'));
         />
       </n-form-item-row>
 
+      <n-form-item-row path="prevSegLines" label="前文句数">
+        <n-input-number
+          v-model:value="formValue.prevSegLines"
+          :show-button="false"
+          :min="0"
+        />
+      </n-form-item-row>
+
       <n-form-item-row path="concurrency" label="并发数">
         <n-input-number
           v-model:value="formValue.concurrency"
@@ -181,6 +190,8 @@ const verb = computed(() => (props.worker === undefined ? '添加' : '更新'));
 
       <n-text type="error" style="font-size: 12px">
         # 前文长度是临时功能，非默认500无法上传
+        <br />
+        # 前文句数仅 v2.0 使用（每句 = 一行原文 + 译文）
       </n-text>
       <br />
       <n-text depth="3" style="font-size: 12px">

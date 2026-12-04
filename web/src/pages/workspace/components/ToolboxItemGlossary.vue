@@ -113,6 +113,7 @@ const translateKatakanas = async (id: 'baidu' | 'youdao' | 'sakura') => {
       endpoint: worker.endpoint,
       segLength: worker.segLength,
       prevSegLength: worker.prevSegLength,
+      prevSegLines: worker.prevSegLines,
     };
   } else {
     config = { id };
