@@ -15,6 +15,8 @@ export type Logger = (message: string, detail?: string[]) => void;
 export type SegmentContext = {
   glossary: Glossary;
   prevSegs: string[][];
+  /** 上一个分段的原文（按分段累積） */
+  prevSegsJp: string[][];
   signal?: AbortSignal;
 };
 

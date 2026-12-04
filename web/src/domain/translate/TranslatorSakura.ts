@@ -40,6 +40,7 @@ export class SakuraTranslator implements SegmentTranslator {
       else if (id.includes('0.9')) this.version = '0.9';
       else if (id.includes('0.10')) this.version = '0.10';
       else if (id.includes('1.0')) this.version = '1.0';
+      else if (id.includes('2.0')) this.version = '2.0';
     }
     console.log('Model:');
     console.log(this.model);
@@ -80,13 +81,17 @@ export class SakuraTranslator implements SegmentTranslator {
 
   async translate(
     seg: string[],
-    { glossary, prevSegs, signal }: SegmentContext,
+    { glossary, prevSegs, prevSegsJp, signal }: SegmentContext,
   ): Promise<string[]> {
     const concatedSeg = seg.join('\n');
     const prevSegCount = -Math.ceil(this.prevSegLength / this.segLength);
 
     const concatedPrevSeg =
       prevSegCount === 0 ? '' : prevSegs.slice(prevSegCount).flat().join('\n');
+    const concatedPrevSegJp =
+      prevSegCount === 0
+        ? ''
+        : prevSegsJp.slice(prevSegCount).flat().join('\n');
 
     // 正常翻译
     let retry = 1;
@@ -95,6 +100,7 @@ export class SakuraTranslator implements SegmentTranslator {
         concatedSeg,
         glossary,
         concatedPrevSeg,
+        concatedPrevSegJp,
         signal,
         retry > 1,
       );
@@ -124,11 +130,13 @@ export class SakuraTranslator implements SegmentTranslator {
       this.log('逐行翻译');
       let degradationLineCount = 0;
       const resultPerLine = [];
+      const resultPerLineJp = [];
       for (const line of seg) {
         const { text, hasDegradation } = await this.createChatCompletions(
           line,
           glossary,
           [concatedPrevSeg, ...resultPerLine].join('\n'),
+          [concatedPrevSegJp, ...resultPerLineJp].join('\n'),
           signal,
           true,
         );
@@ -143,6 +151,7 @@ export class SakuraTranslator implements SegmentTranslator {
         } else {
           resultPerLine.push(text.replaceAll('<|im_end|>', ''));
         }
+        resultPerLineJp.push(line);
       }
       return resultPerLine;
     }
@@ -169,6 +178,7 @@ export class SakuraTranslator implements SegmentTranslator {
     text: string,
     glossary: Glossary,
     prevText: string,
+    prevTextJp: string,
     signal?: AbortSignal,
     hasDegradation?: boolean,
   ) {
@@ -192,7 +202,27 @@ export class SakuraTranslator implements SegmentTranslator {
       String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
     );
 
-    if (this.version === '1.0') {
+    if (this.version === '2.0') {
+      // v2.0 取消了 system prompt，前文需要同时提供原文与译文
+      if (prevText !== '') {
+        if (prevTextJp !== '') {
+          user(prevTextJp);
+        }
+        assistant(prevText);
+      }
+
+      if (Object.keys(glossary).length === 0) {
+        user(`将下面的日文文本翻译成中文：${text}`);
+      } else {
+        const glossaryHint = Object.entries(glossary)
+          .map(([wordJp, wordZh]) => `${wordJp}->${wordZh}`)
+          .join('\n');
+        user(
+          `根据以下术语表（可以为空）：\n${glossaryHint}\n` +
+            `将下面的日文文本根据对应关系和备注翻译成中文：${text}`,
+        );
+      }
+    } else if (this.version === '1.0') {
       system(
         '你是一个轻小说翻译模型，可以流畅通顺地以日本轻小说的风格将日文翻译成简体中文，并联系上下文正确使用人称代词，不擅自添加原文中没有的代词。',
       );
@@ -281,6 +311,17 @@ export namespace SakuraTranslator {
   export const allowModels: {
     [key: string]: { repo: string; meta: ModelMeta };
   } = {
+    'sakura-14b-qwen3-v2.0beta1-iq4xs': {
+      repo: 'SakuraLLM/Sakura-14B-Qwen3-v2.0beta1-GGUF',
+      meta: {
+        vocab_type: 2,
+        n_vocab: 151936,
+        n_ctx_train: 32768,
+        n_embd: 5120,
+        n_params: 14768307200,
+        size: 8174402560,
+      },
+    },
     'sakura-14b-qwen2.5-v1.0-iq4xs': {
       repo: 'SakuraLLM/Sakura-14B-Qwen2.5-v1.0-GGUF',
       meta: {

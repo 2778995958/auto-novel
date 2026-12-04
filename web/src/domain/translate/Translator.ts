@@ -72,6 +72,7 @@ export class Translator {
         if (textJp.length === 0) return [];
 
         const segsZh: string[][] = [];
+        const segsJp: string[][] = [];
         const segs = this.segTranslator.segmentor(textJp, oldTextZh);
         const size = segs.length;
         for (const [index, [segJp, oldSegZh]] of segs.entries()) {
@@ -79,12 +80,14 @@ export class Translator {
             logPrefix: `分段${index + 1}/${size}`,
             ...context,
             prevSegs: segsZh,
+            prevSegsJp: segsJp,
             oldSegZh,
           });
           if (segJp.length !== segZh.length) {
             throw new Error('翻译结果行数不匹配。不应当出现，请反馈给站长。');
           }
           segsZh.push(segZh);
+          segsJp.push(segJp);
         }
         return segsZh.flat();
       },
@@ -100,6 +103,7 @@ export class Translator {
       oldSegZh,
       oldGlossary,
       prevSegs,
+      prevSegsJp,
       force,
       signal,
     }: {
@@ -108,6 +112,7 @@ export class Translator {
       oldSegZh?: string[];
       oldGlossary?: Glossary;
       prevSegs: string[][];
+      prevSegsJp: string[][];
       force?: boolean;
       signal?: AbortSignal;
     },
@@ -152,6 +157,7 @@ export class Translator {
     const segOutput = await this.segTranslator.translate(seg, {
       glossary: segGlossary,
       prevSegs,
+      prevSegsJp,
       signal,
     });
     if (segOutput.length !== seg.length) {
