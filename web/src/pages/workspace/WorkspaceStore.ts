@@ -393,7 +393,20 @@ export function useWorkspaceXStore(id: 'sakura' | 'gpt') {
       task.state = 'loading';
 
       const desc = job.taskDesc;
-      const segLength = id === 'sakura' ? 500 : 1500;
+      // Sakura 跟隨翻譯器的「分段長度」設定；未設定時預設 2000，
+      // 不再寫死 500，也不設硬性上限。GPT 維持 1500。
+      const sakuraWorkers = legacyStore.ref.value.workers as {
+        segLength?: number;
+      }[];
+      const configuredSegLengths = sakuraWorkers
+        .map((w) => w.segLength)
+        .filter((v): v is number => typeof v === 'number' && v > 0);
+      const segLength =
+        id === 'sakura'
+          ? configuredSegLengths.length > 0
+            ? Math.max(...configuredSegLengths)
+            : 2000
+          : 1500;
       const segMaxLine = id === 'sakura' ? undefined : 30;
       const segmentor = createLengthSegmentor(segLength, segMaxLine);
 
